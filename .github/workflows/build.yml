@@ -18,6 +18,8 @@ jobs:
           tar xzf kernel.tar.gz 6.1.196/header-6.1.196-ophub.tar.gz
           mkdir -p kernel-header
           tar xzf 6.1.196/header-6.1.196-ophub.tar.gz -C kernel-header
+          gcc -O2 -o kernel-header/scripts/basic/fixdep kernel-header/scripts/basic/fixdep.c
+          gcc -O2 -I kernel-header/scripts/mod -o kernel-header/scripts/mod/modpost kernel-header/scripts/mod/modpost.c kernel-header/scripts/mod/file2alias.c kernel-header/scripts/mod/sumversion.c
           git clone -b rtl8189fs --depth 1 https://github.com/jwrdegoede/rtl8189ES_linux rtl8189fs
           cd rtl8189fs
           make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KSRC=$GITHUB_WORKSPACE/kernel-header CONFIG_80211W=y CONFIG_POWER_SAVING=n -j$(nproc)
