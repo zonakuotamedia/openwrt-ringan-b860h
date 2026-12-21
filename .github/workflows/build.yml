@@ -1,0 +1,48 @@
+name: Build OpenWrt Ringan B860H V1
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential file libncurses-dev zlib1g-dev gawk git gettext libssl-dev xsltproc rsync wget unzip python3 zstd jq curl qemu-utils
+      - name: Download ImmortalWrt ImageBuilder
+        run: |
+          wget -q https://downloads.immortalwrt.org/releases/24.10.0/targets/armsr/armv8/immortalwrt-imagebuilder-24.10.0-armsr-armv8.Linux-x86_64.tar.zst -O imagebuilder.tar.zst
+          tar -I zstd -xf imagebuilder.tar.zst
+          mv immortalwrt-imagebuilder-*-armsr-armv8* imagebuilder
+      - name: Build light rootfs
+        run: |
+          cd imagebuilder
+          make image PROFILE="generic" FILES="${{ github.workspace }}/files" PACKAGES="luci luci-ssl luci-app-ttyd luci-app-filemanager nano htop curl ca-bundle unzip usbutils kmod-usb-net kmod-usb-net-asix-ax88179 kmod-usb-net-rtl8152 kmod-usb-net-cdc-ether kmod-usb-net-rndis kmod-mt76x2u kmod-rt2800-usb kmod-rtl8xxxu wpad-basic-mbedtls"
+      - name: Package B860H V1 image
+        uses: ophub/amlogic-s9xxx-openwrt@main
+        with:
+          openwrt_path: "imagebuilder/bin/targets/armsr/armv8/*-armsr-armv8-generic-rootfs.tar.gz"
+          openwrt_board: "s905x"
+          openwrt_kernel: "6.1.y"
+          openwrt_size: "1024"
+          openwrt_ip: "192.168.1.2"
+          auto_kernel: true
+          kernel_repo: "ophub/kernel"
+          gh_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Collect firmware
+        run: |
+          mkdir -p firmware-out
+          cp -v "${PACKAGED_OUTPUTPATH}"/* firmware-out/ || true
+          ls -lh firmware-out/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenWrt-Ringan-B860H-V1
+          path: firmware-out/*
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ringan-${{ github.run_number }}
+          name: OpenWrt Ringan B860H V1 #${{ github.run_number }}
+          files: firmware-out/*
