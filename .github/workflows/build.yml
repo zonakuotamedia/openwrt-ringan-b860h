@@ -34,7 +34,7 @@ jobs:
       - name: Build light rootfs
         run: |
           cd imagebuilder
-          make image PROFILE="generic" FILES="${{ github.workspace }}/files" PACKAGES="luci luci-ssl luci-app-ttyd luci-app-filemanager nano htop curl ca-bundle unzip usbutils kmod-usb-net kmod-usb-net-asix-ax88179 kmod-usb-net-rtl8152 kmod-usb-net-cdc-ether kmod-usb-net-rndis wpad-basic-mbedtls iw hostapd-common"
+          make image PROFILE="generic" FILES="${{ github.workspace }}/files" PACKAGES="-libustream-mbedtls luci luci-ssl-openssl luci-app-ttyd luci-app-filemanager nano htop curl ca-bundle unzip usbutils kmod-usb-net kmod-usb-net-asix-ax88179 kmod-usb-net-rtl8152 kmod-usb-net-cdc-ether kmod-usb-net-rndis wpad-basic-mbedtls iw hostapd-common"
       - name: Package B860H V1 image
         uses: ophub/amlogic-s9xxx-openwrt@main
         with:
