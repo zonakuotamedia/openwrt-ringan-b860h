@@ -11,7 +11,19 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential file libncurses-dev zlib1g-dev gawk git gettext libssl-dev xsltproc rsync wget unzip python3 zstd jq curl qemu-utils
+          sudo apt-get install -y build-essential file libncurses-dev zlib1g-dev gawk git gettext libssl-dev xsltproc rsync wget unzip python3 zstd jq curl qemu-utils gcc-aarch64-linux-gnu bc flex bison
+      - name: Compile RTL8189FS WiFi internal driver
+        run: |
+          wget -q https://github.com/ophub/kernel/releases/download/kernel_stable/6.1.196.tar.gz -O kernel.tar.gz
+          tar xzf kernel.tar.gz 6.1.196/header-6.1.196-ophub.tar.gz
+          mkdir -p kernel-header
+          tar xzf 6.1.196/header-6.1.196-ophub.tar.gz -C kernel-header
+          git clone -b rtl8189fs --depth 1 https://github.com/jwrdegoede/rtl8189ES_linux rtl8189fs
+          cd rtl8189fs
+          make ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- KSRC=$GITHUB_WORKSPACE/kernel-header CONFIG_80211W=y CONFIG_POWER_SAVING=n -j$(nproc)
+          ls -lh 8189fs.ko
+          mkdir -p $GITHUB_WORKSPACE/files/lib/modules/6.1.196-ophub
+          cp 8189fs.ko $GITHUB_WORKSPACE/files/lib/modules/6.1.196-ophub/
       - name: Download ImmortalWrt ImageBuilder
         run: |
           wget -q https://downloads.immortalwrt.org/releases/24.10.0/targets/armsr/armv8/immortalwrt-imagebuilder-24.10.0-armsr-armv8.Linux-x86_64.tar.zst -O imagebuilder.tar.zst
@@ -20,13 +32,13 @@ jobs:
       - name: Build light rootfs
         run: |
           cd imagebuilder
-          make image PROFILE="generic" FILES="${{ github.workspace }}/files" PACKAGES="luci luci-ssl luci-app-ttyd luci-app-filemanager nano htop curl ca-bundle unzip usbutils kmod-usb-net kmod-usb-net-asix-ax88179 kmod-usb-net-rtl8152 kmod-usb-net-cdc-ether kmod-usb-net-rndis kmod-mt76x2u kmod-rt2800-usb kmod-rtl8xxxu wpad-basic-mbedtls"
+          make image PROFILE="generic" FILES="${{ github.workspace }}/files" PACKAGES="luci luci-ssl luci-app-ttyd luci-app-filemanager nano htop curl ca-bundle unzip usbutils kmod-usb-net kmod-usb-net-asix-ax88179 kmod-usb-net-rtl8152 kmod-usb-net-cdc-ether kmod-usb-net-rndis wpad-basic-mbedtls iw hostapd-common"
       - name: Package B860H V1 image
         uses: ophub/amlogic-s9xxx-openwrt@main
         with:
           openwrt_path: "imagebuilder/bin/targets/armsr/armv8/*-armsr-armv8-generic-rootfs.tar.gz"
           openwrt_board: "s905x"
-          openwrt_kernel: "6.1.y"
+          openwrt_kernel: "6.1.196"
           openwrt_size: "1024"
           openwrt_ip: "192.168.1.2"
           auto_kernel: true
@@ -37,12 +49,13 @@ jobs:
           mkdir -p firmware-out
           cp -v "${PACKAGED_OUTPUTPATH}"/* firmware-out/ || true
           ls -lh firmware-out/
+          test -n "$(ls -A firmware-out)"
       - uses: actions/upload-artifact@v4
         with:
-          name: OpenWrt-Ringan-B860H-V1
+          name: OpenWrt-Ringan-B860H-V1-WiFiON
           path: firmware-out/*
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ringan-${{ github.run_number }}
-          name: OpenWrt Ringan B860H V1 #${{ github.run_number }}
+          tag_name: wifi-on-${{ github.run_number }}
+          name: OpenWrt Ringan B860H V1 WiFi ON #${{ github.run_number }}
           files: firmware-out/*
