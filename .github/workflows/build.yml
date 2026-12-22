@@ -52,7 +52,7 @@ jobs:
           cp -v "${PACKAGED_OUTPUTPATH}"/* firmware-out/ || true
           ls -lh firmware-out/
           test -n "$(ls -A firmware-out)"
-- name: Fix B860H boot files
+      - name: Fix B860H boot files
         run: |
           cd firmware-out
           for gz in *.img.gz; do
