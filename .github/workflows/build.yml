@@ -52,6 +52,23 @@ jobs:
           cp -v "${PACKAGED_OUTPUTPATH}"/* firmware-out/ || true
           ls -lh firmware-out/
           test -n "$(ls -A firmware-out)"
+- name: Fix B860H boot files
+        run: |
+          cd firmware-out
+          for gz in *.img.gz; do
+            gzip -dc "$gz" > fix.img
+            mkdir -p /tmp/bootmnt
+            sudo mount -o loop,offset=$((8192*512)) fix.img /tmp/bootmnt
+            ls /tmp/bootmnt
+            sudo cp /tmp/bootmnt/u-boot-p212.bin /tmp/bootmnt/u-boot.ext
+            sudo sed -i 's|^ *FDT=.*|FDT=/dtb/amlogic/meson-gxl-s905x-b860h.dtb|' /tmp/bootmnt/uEnv.txt
+            cat /tmp/bootmnt/uEnv.txt
+            ls -l /tmp/bootmnt/u-boot.ext
+            sudo umount /tmp/bootmnt
+            gzip -f fix.img
+            mv fix.img.gz "$gz"
+          done
+          ls -lh
       - uses: actions/upload-artifact@v4
         with:
           name: OpenWrt-Ringan-B860H-V1-WiFiON
